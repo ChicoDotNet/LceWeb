@@ -28,42 +28,13 @@ permissions:
   contents: read
 
 jobs:
-  restore-images:
-    # One-time recovery of the exact original binaries; no write token on PRs.
-    if: github.repository == 'ChicoDotNet/LceWeb' && github.ref == 'refs/heads/features/i16-i25-commercial-integration' && github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    outputs:
-      commit: ${{ steps.restore.outputs.commit }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-      - name: Restore hash-pinned original logos only when missing
-        id: restore
-        shell: bash
-        run: |
-          set -euo pipefail
-          bash scripts/recover-original-logos.sh
-          git add src/LceWeb.Api/wwwroot/img/
-          if ! git diff --cached --quiet; then
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git commit -m 'fix(I31): commit verified original LCE logos'
-            git push origin HEAD:refs/heads/features/i16-i25-commercial-integration
-          fi
-          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-
   package:
-    needs: restore-images
-    if: always() && (needs.restore-images.result == 'success' || needs.restore-images.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
         with:
-          ref: ${{ needs.restore-images.outputs.commit || github.sha }}
+          ref: ${{ github.sha }}
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
